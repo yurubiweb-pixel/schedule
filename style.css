@@ -171,6 +171,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #list li.today.sat .dn{color:var(--sat)}
 
 /* 月間は画面に収め、上下にスライドさせない(マスは残りの高さを等分) */
-#pageMonth{display:flex;flex-direction:column;overflow-y:hidden;overscroll-behavior:none}
+#pageMonth{display:flex;flex-direction:column;overflow:hidden;overflow:clip;overscroll-behavior-y:none;overscroll-behavior-x:auto;touch-action:pan-x}
 #pageMonth .grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
 #pageMonth .cell{min-height:0}
+
+/* 一括入力 */
+.bar #bulk{font-size:.8rem}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{min-width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:.9rem}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btns button.on{background:var(--accent);color:#fff}
+.bnav{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0}
+.bnav button{width:40px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:1.2rem}
+.bcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.bcal .bw{text-align:center;font-size:.7rem;color:var(--mute)}
+.bcal .chip{min-width:0;width:100%}
+.bpre{margin:8px 0}
+button.go{width:100%;height:44px;margin-top:8px;border-radius:10px;background:var(--accent);color:#fff;font-size:1rem;border:0}
+button.go:disabled{opacity:.4}
+.row input[type=date],.row select{flex:1;min-width:0;height:38px;font-size:1rem;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 6px}

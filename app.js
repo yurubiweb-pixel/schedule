@@ -156,6 +156,99 @@ function twoTap(btn, warn, fn) {
 }
 function notice(msg) { const n = $('sheetBody').querySelector('.msg') || $('sheetBody').appendChild(el('p', 'note msg')); n.textContent = msg; }
 
+/* ---- 一括入力:誰・曜日(または日にち)・予定をまとめて入れる ---- */
+let bulk = null;
+function openBulk() {
+  if (!bulk) {
+    const last = new Date(cur.y, cur.m + 1, 0);
+    bulk = { col: state.cols[0] ? state.cols[0].id : '', text: '', mode: 'wd', wd: new Set(), from: ymd(cur.y, cur.m, 1), to: ymd(cur.y, cur.m, last.getDate()), days: new Set(), cy: cur.y, cm: cur.m, over: true };
+  }
+  showSheet('まとめて入力', body => {
+    const B = bulk;
+    const row = (label, node) => { const r = el('div', 'row'); r.appendChild(el('label', null, label)); r.appendChild(node); body.appendChild(r); return r; };
+    const sel = el('select'); state.cols.forEach(c => { const o = el('option', null, (c.icon ? c.icon + ' ' : '') + c.name); o.value = c.id; if (c.id === B.col) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener('change', () => { B.col = sel.value; });
+    row('誰', sel);
+    const tx = el('textarea'); tx.rows = 1; tx.placeholder = '例:16:45 ILS'; tx.value = B.text;
+    tx.addEventListener('input', () => { B.text = tx.value; tx.style.height = 'auto'; tx.style.height = tx.scrollHeight + 2 + 'px'; });
+    row('予定', tx);
+    const tabs = el('div', 'btns');
+    [['wd', '毎週○曜日'], ['days', '日にちを選ぶ']].forEach(([k, t]) => {
+      const b = el('button', B.mode === k ? 'on' : null, t); b.addEventListener('click', () => { B.mode = k; openBulk(); }); tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+    if (B.mode === 'wd') {
+      const chips = el('div', 'chips');
+      [1, 2, 3, 4, 5, 6, 0].forEach(w => {
+        const b = el('button', 'chip' + (B.wd.has(w) ? ' on' : ''), WD[w]);
+        b.addEventListener('click', () => { B.wd.has(w) ? B.wd.delete(w) : B.wd.add(w); b.classList.toggle('on'); showPreview(); });
+        chips.appendChild(b);
+      });
+      row('曜日', chips);
+      const f = el('input'); f.type = 'date'; f.value = B.from; f.addEventListener('change', () => { B.from = f.value; showPreview(); });
+      const t = el('input'); t.type = 'date'; t.value = B.to; t.addEventListener('change', () => { B.to = t.value; showPreview(); });
+      row('いつから', f); row('いつまで', t);
+    } else {
+      const nav = el('div', 'bnav');
+      const pv = el('button', null, '‹'), nx = el('button', null, '›');
+      const mv = d => { const x = new Date(B.cy, B.cm + d, 1); B.cy = x.getFullYear(); B.cm = x.getMonth(); openBulk(); };
+      pv.addEventListener('click', () => mv(-1)); nx.addEventListener('click', () => mv(1));
+      nav.appendChild(pv); nav.appendChild(el('span', null, B.cy + '年' + (B.cm + 1) + '月')); nav.appendChild(nx);
+      body.appendChild(nav);
+      const cal = el('div', 'bcal');
+      WD.forEach(w => cal.appendChild(el('span', 'bw', w)));
+      const first = new Date(B.cy, B.cm, 1).getDay(), dim = new Date(B.cy, B.cm + 1, 0).getDate();
+      for (let i = 0; i < first; i++) cal.appendChild(el('span'));
+      for (let d = 1; d <= dim; d++) {
+        const k = ymd(B.cy, B.cm, d);
+        const b = el('button', 'chip' + (B.days.has(k) ? ' on' : ''), String(d));
+        b.addEventListener('click', () => { B.days.has(k) ? B.days.delete(k) : B.days.add(k); b.classList.toggle('on'); showPreview(); });
+        cal.appendChild(b);
+      }
+      body.appendChild(cal);
+      body.appendChild(el('p', 'note', '月をまたいで選べます(選んだ日は、月を変えても残ります)。'));
+    }
+    const ov = el('label', 'mchk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = B.over;
+    cb.addEventListener('change', () => { B.over = cb.checked; showPreview(); });
+    ov.appendChild(cb); ov.appendChild(document.createTextNode('すでに入っている日も上書きする')); body.appendChild(ov);
+    const pr = el('p', 'note bpre'); body.appendChild(pr);
+    const go = el('button', 'go', '入れる'); body.appendChild(go);
+    function targets() {
+      const out = [];
+      if (B.mode === 'wd') {
+        if (!B.from || !B.to || !B.wd.size) return out;
+        const [a, b, c] = B.from.split('-').map(Number), [x, y, z] = B.to.split('-').map(Number);
+        for (let d = new Date(a, b - 1, c), end = new Date(x, y - 1, z); d <= end && out.length < 400; d.setDate(d.getDate() + 1))
+          if (B.wd.has(d.getDay())) out.push(ymd(d.getFullYear(), d.getMonth(), d.getDate()));
+      } else out.push(...[...B.days].sort());
+      return out;
+    }
+    function showPreview() {
+      const t = targets(), has = t.filter(k => state.data[k] && (state.data[k][B.col] || '').trim()).length;
+      go.disabled = !t.length || !B.text.trim();
+      pr.textContent = t.length ? t.length + '日に入ります' + (has ? '(すでに入力のある日が' + has + '日。' + (B.over ? '上書きします' : '残します') + ')' : '') +
+        ':' + t.slice(0, 8).map(k => Number(k.slice(5, 7)) + '/' + Number(k.slice(8))).join('、') + (t.length > 8 ? ' ほか' : '') : '曜日と期間、または日にちを選んでください';
+    }
+    tx.addEventListener('input', showPreview);
+    go.addEventListener('click', () => {
+      const t = targets(); let n = 0;
+      t.forEach(k => {
+        const cur0 = state.data[k] && (state.data[k][B.col] || '').trim();
+        if (cur0 && !B.over) return;
+        (state.data[k] = state.data[k] || {})[B.col] = B.text.trim(); n++;
+      });
+      save(); const keep = { col: B.col, over: B.over }; bulk = null; closeSheet();
+      showSheet('まとめて入力', b => {
+        b.appendChild(el('p', 'note', n + '日に入れました。'));
+        const again = el('button', 'go', '続けて入れる'); again.addEventListener('click', () => { openBulk(); bulk.col = keep.col; bulk.over = keep.over; openBulk(); });
+        b.appendChild(again);
+      });
+    });
+    showPreview();
+  });
+}
+$('bulk').addEventListener('click', () => { bulk = null; openBulk(); });
+
 /* ---- 設定(記録欄の編集・バックアップ) ---- */
 function openSettings() {
   showSheet('設定', body => {
