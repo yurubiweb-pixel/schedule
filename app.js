@@ -67,7 +67,6 @@ function renderMonth() {
     if (key === todayKey) b.classList.add('today');
     const top = el('span', 'top'); top.appendChild(el('span', 'n', dt.getDate()));
     const rk = rokuyo(key); if (rk) top.appendChild(el('span', 'rk' + (rk === '大安' ? ' good' : ''), rk));
-    if (key === todayKey) top.appendChild(el('span', 'tg', '今日')); /* 今日の目印 */
     b.appendChild(top);
     const es = entries(key).filter(x => !x.col.hideMonth);
     es.slice(0, 3).forEach(x => {

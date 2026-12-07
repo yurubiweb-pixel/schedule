@@ -159,3 +159,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #list li.today{background:#e3efd9;box-shadow:inset 4px 0 0 var(--accent)}
 #list li.today .dn{background:var(--accent);color:#fff;border-radius:999px;text-align:center;flex:0 0 1.35em;width:1.35em;height:1.35em;line-height:1.35em;font-size:.72rem}
 #list li.today .d small.wd,#list li.today .d small.rk{color:var(--ink);font-weight:700}
+
+/* 今日は、丸やタグをやめて、枠で囲む */
+.cell.today .n{background:none;color:inherit;border-radius:0;padding:0;font-weight:700}
+.cell.today.sun .n,.cell.today.hol .n{color:var(--sun)}
+.cell.today.sat .n{color:var(--sat)}
+.cell.today{background:#e3efd9;box-shadow:inset 0 0 0 3px var(--accent)}
+#list li.today{background:#e3efd9;box-shadow:inset 0 0 0 3px var(--accent)}
+#list li.today .dn{background:none;color:inherit;border-radius:0;width:auto;height:auto;line-height:inherit;font-size:inherit;flex:0 0 1.35em;text-align:left}
+#list li.today.sun .dn,#list li.today.hol .dn{color:var(--sun)}
+#list li.today.sat .dn{color:var(--sat)}
+
+/* 月間は画面に収め、上下にスライドさせない(マスは残りの高さを等分) */
+#pageMonth{display:flex;flex-direction:column;overflow-y:hidden;overscroll-behavior:none}
+#pageMonth .grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+#pageMonth .cell{min-height:0}
